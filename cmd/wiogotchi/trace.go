@@ -8,9 +8,14 @@ import (
 	"wiogotchi/gopher"
 )
 
-// Built with -tags trace: print each step of the loop on the USB serial port,
+// Built with -tags trace: wait 10 s, then print each step of the loop on the USB serial port,
 // at most once a second per step, so a stuck board shows where it stopped.
 func init() {
+	// Give time to open the serial monitor after flashing or a reset.
+	for i := 10; i > 0; i-- {
+		println("trace: starting in", i)
+		time.Sleep(time.Second)
+	}
 	start := time.Now()
 	var last [2]uint32
 	gopher.Trace = func(step string) {
