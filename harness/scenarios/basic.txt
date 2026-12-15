@@ -1,0 +1,33 @@
+# Fresh start with a working clock: prologue, menus, feeding, status.
+rtc 1765800000
+compiled 1765000000
+cost 8
+light 1800
+mic 12
+boot
+run 1500
+serial S
+run 200
+press 4
+press 4
+press 4
+press 4
+run 1000
+press 7
+press 1
+press 1
+press 4
+run 2000
+press 5
+press 7
+press 3
+press 4
+run 1000
+press 5
+press 5
+serial S
+run 300
+warp 3600
+run 3000
+serial S
+run 200
