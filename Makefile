@@ -14,13 +14,16 @@ ORIGINAL ?= ../WioGotchi
 TAGS     ?=
 NOW      := $(shell date +%s)
 LDFLAGS  := -X wiogotchi/internal/wio.CompiledAt=$(NOW)
+# The game loop needs about 6 KB of stack; the default for the main goroutine
+# on Cortex-M is 2 KB, and an overflow freezes the board on its first loop.
+STACK    := -stack-size=16KB
 
 firmware:
 	mkdir -p build
-	tinygo build -target=wioterminal -tags "$(TAGS)" -ldflags "$(LDFLAGS)" -size short -o build/wiogotchi.uf2 ./cmd/wiogotchi
+	tinygo build -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)" -size short -o build/wiogotchi.uf2 ./cmd/wiogotchi
 
 flash:
-	tinygo flash -target=wioterminal -tags "$(TAGS)" -ldflags "$(LDFLAGS)" ./cmd/wiogotchi
+	tinygo flash -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)" ./cmd/wiogotchi
 
 review:
 	$(MAKE) firmware TAGS="review $(TAGS)"
