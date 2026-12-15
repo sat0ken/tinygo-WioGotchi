@@ -137,6 +137,16 @@ func (a *Audio) Update(now uint32) {
 	a.p.Tone(uint32(a.notes[a.index].Hz), uint32(a.notes[a.index].Ms))
 }
 
+// Trace, when set (the firmware's "trace" build), is called at each step of
+// Setup and Loop, to find where the board stops.
+var Trace func(step string)
+
+func trace(step string) {
+	if Trace != nil {
+		Trace(step)
+	}
+}
+
 // Game holds Gopher.ino's globals.
 type Game struct {
 	p          Platform
@@ -187,6 +197,7 @@ func (g *Game) Setup(p Platform) {
 	g.sd.Init(p.SD(), p.Millis)
 	p.SetBacklight(100)
 
+	trace("flash")
 	g.flash, g.storageReady = p.Flash()
 	if g.flash == nil {
 		g.flash = noFlash{}
@@ -194,6 +205,7 @@ func (g *Game) Setup(p Platform) {
 	g.journal.Init(g.flash, saveBase())
 	m := &g.Model
 	loaded := g.storageReady && g.journal.Load(m)
+	trace("sd")
 	g.sd.Begin(p.DeviceIdentity(), QuickLifecycle, p.Millis())
 	if !loaded {
 		loaded = g.sd.Load(m)
@@ -222,6 +234,7 @@ func (g *Game) Setup(p Platform) {
 	if loaded && g.clock.Resumed {
 		m.Advance(now, false, false, ActiveTimings())
 	}
+	trace("accel")
 	g.Ui.SensorOK = p.AccelBegin()
 	g.Ui.Boot(m, !loaded || !g.clock.Resumed, now)
 	g.Ui.Dirty = true
@@ -230,8 +243,10 @@ func (g *Game) Setup(p Platform) {
 	if m.Settings.Configured != 0 && !g.Ui.ClockRequired {
 		m.DiscoverEgg()
 	}
+	trace("render")
 	g.updateRoomMotion(p.Millis())
 	g.render(p.Millis())
+	trace("setup done")
 }
 
 func (g *Game) render(ms uint32) {
@@ -595,6 +610,7 @@ func (g *Game) Loop() {
 	if !g.audio.Enabled {
 		g.audio.Stop()
 	}
+	trace("input")
 	g.input(ms)
 	if ui.ClockApply {
 		target := ui.Clock.Timestamp()
@@ -604,6 +620,7 @@ func (g *Game) Loop() {
 		ui.Dirty = true
 		ui.Sensors.Motion.Minute()
 	}
+	trace("sensors")
 	if Elapsed(ms, g.sensorAt, 40) {
 		g.sensorAt = ms
 		if ui.SensorOK {
@@ -621,10 +638,12 @@ func (g *Game) Loop() {
 			ui.SensorOK = p.AccelBegin()
 		}
 	}
+	trace("ambient")
 	if Elapsed(ms, g.ambientAt, 200) {
 		g.ambientAt = ms
 		ui.Sensors.SampleAmbient(p.LightRaw(), uint32(p.MicEnvelope()))
 	}
+	trace("advance")
 	now := g.clock.Now()
 	moving := false
 	if !ui.ClockRequired && now/60 != m.Now/60 {
@@ -643,6 +662,7 @@ func (g *Game) Loop() {
 	if !g.idle.Asleep && ui.Page == PageHome && m.Settings.Configured != 0 {
 		m.DiscoverEgg()
 	}
+	trace("activity")
 	g.runActivity(ms)
 	g.handleIntent(ms)
 	g.updateSocial(ms)
@@ -658,6 +678,7 @@ func (g *Game) Loop() {
 		g.brightness = brightness
 		p.SetBacklight(brightness)
 	}
+	trace("sd poll")
 	g.sd.Poll(ms, g.Activity.Round == RoundNone)
 	g.backupStatus()
 	ms = p.Millis()
@@ -669,6 +690,7 @@ func (g *Game) Loop() {
 	if !ui.ClockRequired && (ui.Dirty || g.sd.Needed() || Elapsed(ms, g.saveAt, 300000)) && canSave && Elapsed(ms, g.saveAt, retry) {
 		g.saveGame()
 	}
+	trace("frame")
 	if Elapsed(ms, g.frameAt, 80) {
 		g.frameAt = ms
 		ui.Frame++
@@ -677,6 +699,7 @@ func (g *Game) Loop() {
 			g.render(ms)
 		}
 	}
+	trace("serial")
 	g.diagnostics()
 	p.Delay(2)
 }
