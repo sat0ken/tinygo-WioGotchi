@@ -41,25 +41,40 @@ type Board struct {
 
 const linesPerPush = 16
 
+// step reports progress to the trace build (see cmd/wiogotchi/trace.go).
+func step(name string) {
+	if gopher.Trace != nil {
+		gopher.Trace(name)
+	}
+}
+
 func (b *Board) Init() {
+	step("init: keys")
 	for _, pin := range keyPins {
 		pin.Configure(machine.PinConfig{Mode: machine.PinInputPullup})
 	}
+	step("init: adc")
 	machine.InitADC()
 	b.mic = machine.ADC{Pin: machine.WIO_MIC}
 	b.mic.Configure(machine.ADCConfig{Resolution: 12})
 	b.lit = machine.ADC{Pin: machine.WIO_LIGHT}
 	b.lit.Configure(machine.ADCConfig{Resolution: 12})
 
+	step("init: spi3")
 	machine.SPI3.Configure(machine.SPIConfig{SCK: machine.LCD_SCK_PIN, SDO: machine.LCD_SDO_PIN, SDI: machine.LCD_SDI_PIN, Frequency: 40000000})
 	b.lcd = ili9341.NewSPI(machine.SPI3, machine.LCD_DC, machine.LCD_SS_PIN, machine.LCD_RESET)
+	step("init: lcd")
 	b.lcd.Configure(ili9341.Config{})
 	b.lcd.SetRotation(ili9341.Rotation270) // TFT_eSPI setRotation(3)
+	step("init: backlight")
 	backlightBegin()
 
+	step("init: buzzer")
 	machine.WIO_BUZZER.Configure(machine.PinConfig{Mode: machine.PinOutput})
 	machine.WIO_BUZZER.Low()
+	step("init: clock")
 	b.clock.begin()
+	step("init: done")
 }
 
 // Poll runs once per loop: ends notes and keeps the clock copy fresh.

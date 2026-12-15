@@ -183,6 +183,7 @@ func saveBase() uint32 {
 // Setup is Gopher.ino's setup(). g must not move afterwards.
 func (g *Game) Setup(p Platform) {
 	// Fields are set one by one: a Game literal would need ~100 KB of heap.
+	trace("setup: reset")
 	*g = Game{}
 	g.p = p
 	g.Activity = NewActivity()
@@ -194,7 +195,9 @@ func (g *Game) Setup(p Platform) {
 	g.audio = Audio{p: p, Enabled: true}
 	g.radio = p.Radio()
 	g.out.p = p
+	trace("setup: sd init")
 	g.sd.Init(p.SD(), p.Millis)
+	trace("setup: backlight")
 	p.SetBacklight(100)
 
 	trace("flash")

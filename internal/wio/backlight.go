@@ -28,10 +28,12 @@ func backlightBegin() {
 	sam.GCLK.PCHCTRL[9].Set((sam.GCLK_PCHCTRL_GEN_GCLK0 << sam.GCLK_PCHCTRL_GEN_Pos) | sam.GCLK_PCHCTRL_CHEN)
 	for !sam.GCLK.PCHCTRL[9].HasBits(sam.GCLK_PCHCTRL_CHEN) {
 	}
+	step("backlight: reset")
 	tc := sam.TC1_COUNT8
 	tc.CTRLA.Set(sam.TC_COUNT8_CTRLA_SWRST)
 	for tc.SYNCBUSY.HasBits(sam.TC_COUNT8_SYNCBUSY_SWRST) || tc.CTRLA.HasBits(sam.TC_COUNT8_CTRLA_SWRST) {
 	}
+	step("backlight: mode")
 	tc.CTRLA.Set(sam.TC_COUNT8_CTRLA_MODE_COUNT8<<sam.TC_COUNT8_CTRLA_MODE_Pos |
 		sam.TC_COUNT8_CTRLA_PRESCALER_DIV1024<<sam.TC_COUNT8_CTRLA_PRESCALER_Pos)
 	tc.WAVE.Set(sam.TC_COUNT8_WAVE_WAVEGEN_NPWM << sam.TC_COUNT8_WAVE_WAVEGEN_Pos)
@@ -39,12 +41,14 @@ func backlightBegin() {
 	tc.CC[0].Set(100)
 	for tc.SYNCBUSY.Get() != 0 {
 	}
+	step("backlight: irq")
 	tc.INTFLAG.Set(sam.TC_COUNT8_INTFLAG_OVF | sam.TC_COUNT8_INTFLAG_MC0)
 	tc.INTENSET.Set(sam.TC_COUNT8_INTENSET_OVF | sam.TC_COUNT8_INTENSET_MC0)
 	irq.SetPriority(0x80)
 	tc.CTRLA.SetBits(sam.TC_COUNT8_CTRLA_ENABLE)
 	for tc.SYNCBUSY.HasBits(sam.TC_COUNT8_SYNCBUSY_ENABLE) {
 	}
+	step("backlight: enable irq")
 	irq.Enable()
 }
 
