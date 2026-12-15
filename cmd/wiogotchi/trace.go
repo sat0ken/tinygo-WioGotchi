@@ -17,17 +17,22 @@ func init() {
 		time.Sleep(time.Second)
 	}
 	start := time.Now()
-	var last [2]uint32
+	setup := true
+	var last uint32
+	show := false
 	gopher.Trace = func(step string) {
 		ms := uint32(time.Since(start) / time.Millisecond)
-		if step == "input" {
-			if ms-last[0] < 1000 {
+		if setup {
+			// Start-up: print every step.
+			setup = step != "setup done"
+		} else if step == "input" {
+			// Loop: print one whole pass per second, starting at "input".
+			show = ms-last >= 1000
+			if !show {
 				return
 			}
-			last[0] = ms
-			last[1] = ms
-		} else if ms-last[1] > 50 && step != "setup done" && len(step) > 0 && last[1] != ms {
-			// Steps of a loop pass print only during the pass that printed "input".
+			last = ms
+		} else if !show {
 			return
 		}
 		println(ms, step)

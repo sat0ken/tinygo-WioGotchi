@@ -3,3 +3,4 @@
 package wio
 
 func probeLCD(error) {}
+func probeLCDInit()  {}
