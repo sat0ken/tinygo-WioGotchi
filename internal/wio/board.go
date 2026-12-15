@@ -61,7 +61,8 @@ func (b *Board) Init() {
 	b.lit.Configure(machine.ADCConfig{Resolution: 12})
 
 	step("init: spi3")
-	machine.SPI3.Configure(machine.SPIConfig{SCK: machine.LCD_SCK_PIN, SDO: machine.LCD_SDO_PIN, SDI: machine.LCD_SDI_PIN, Frequency: 40000000})
+	err := machine.SPI3.Configure(machine.SPIConfig{SCK: machine.LCD_SCK_PIN, SDO: machine.LCD_SDO_PIN, SDI: machine.LCD_SDI_PIN, Frequency: 40000000})
+	probeLCD(err)
 	b.lcd = ili9341.NewSPI(machine.SPI3, machine.LCD_DC, machine.LCD_SS_PIN, machine.LCD_RESET)
 	step("init: lcd")
 	b.lcd.Configure(ili9341.Config{})

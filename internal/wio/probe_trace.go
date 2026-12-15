@@ -1,0 +1,62 @@
+//go:build wioterminal && trace
+
+package wio
+
+import (
+	"device/sam"
+	"machine"
+	"time"
+)
+
+// probeLCD runs in the trace build before the display driver starts. It checks
+// the pieces the driver relies on, one by one, and prints what it finds, so a
+// hang inside the driver can be narrowed down.
+func probeLCD(spiErr error) {
+	if spiErr != nil {
+		println("probe: spi3 configure error:", spiErr.Error())
+	} else {
+		println("probe: spi3 configure ok")
+	}
+	bus := machine.SPI3.Bus
+	println("probe: sercom7 ctrla", hex(bus.CTRLA.Get()), "ctrlb", hex(bus.CTRLB.Get()),
+		"baud", hex(uint32(bus.BAUD.Get())), "intflag", hex(uint32(bus.INTFLAG.Get())),
+		"syncbusy", hex(bus.SYNCBUSY.Get()))
+	println("probe: mclk apbdmask", hex(sam.MCLK.APBDMASK.Get()), "gclk sercom7", hex(sam.GCLK.PCHCTRL[sam.PCHCTRL_GCLK_SERCOM7_CORE].Get()))
+
+	// The driver waits with a busy loop on time.Now(); check that the clock moves.
+	t0 := time.Now()
+	n := 0
+	for time.Since(t0) < 10*time.Millisecond && n < 20000000 {
+		n++
+	}
+	println("probe: busy wait 10ms took", n, "loops, elapsed us", int(time.Since(t0)/time.Microsecond))
+
+	// Send one byte the way the driver does, but give up instead of hanging.
+	machine.LCD_SS_PIN.Configure(machine.PinConfig{Mode: machine.PinOutput})
+	machine.LCD_SS_PIN.High()
+	i := 0
+	for ; i < 1000000 && !bus.INTFLAG.HasBits(sam.SERCOM_SPIM_INTFLAG_DRE); i++ {
+	}
+	if i == 1000000 {
+		println("probe: DRE never set (SPI not running)")
+	} else {
+		bus.DATA.Set(0)
+		j := 0
+		for ; j < 1000000 && !bus.INTFLAG.HasBits(sam.SERCOM_SPIM_INTFLAG_TXC); j++ {
+		}
+		println("probe: one byte sent, DRE wait", i, "TXC wait", j)
+		bus.DATA.Get()
+	}
+	println("probe: intflag after", hex(uint32(bus.INTFLAG.Get())))
+}
+
+func hex(v uint32) string {
+	const digits = "0123456789abcdef"
+	var b [10]byte
+	b[0], b[1] = '0', 'x'
+	for i := 0; i < 8; i++ {
+		b[9-i] = digits[v&15]
+		v >>= 4
+	}
+	return string(b[:])
+}
