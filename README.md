@@ -10,13 +10,20 @@ TinyGo に移植したものです。元の Arduino 版と画面・動き・セ�
 
 ## ビルドと書き込み
 
-TinyGo 0.43.0 が必要です。
+TinyGo 0.43.0 以降が必要です(0.44.0 で実機確認済み)。
 
 ```sh
 make firmware                  # build/wiogotchi.uf2
 make flash                     # USB でつないだ Wio Terminal に書き込む
 make review                    # 1分で育つレビュー版(元の QuickLifecycle)
+make stackcheck                # スタックあふれの検査だけ行う
 ```
+
+`make firmware` と `make flash` は、ビルドの前に必ず `make stackcheck` を実行します。
+ファームウェアの ELF とLLVM IR から、メインの処理が使うスタックの最大量を計算します。
+それが `-stack-size`(Makefile の `STACK_SIZE`、16KB)を超えるときや、上限が求められない
+ときは失敗し、書き込みまで進みません。関数値を通した呼び出しや再帰があると上限が
+求められないので、`tools/stackcheck/indirect.txt` に呼び先や深さを書きます。
 
 DOT ILLUST のアイコンは再配布できないので入っていません。入れる場合は元リポジトリの
 `tools/make_icons.py` でデータを作り、`make data ORIGINAL=../WioGotchi` のあと

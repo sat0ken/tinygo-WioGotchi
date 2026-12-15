@@ -220,12 +220,17 @@ type SdBackup struct {
 	attemptedAt                                       uint32
 	review, available, verified, pending, failedWrite bool
 	Restored                                          bool
-	millis                                            func() uint32
+	clock                                             Millis
 }
 
-func (s *SdBackup) Init(store Store, millis func() uint32) {
+// Millis is the uptime clock the SD backup uses for its retry timing. It is an
+// interface rather than a function value so the firmware's stack check can
+// follow the call.
+type Millis interface{ Millis() uint32 }
+
+func (s *SdBackup) Init(store Store, clock Millis) {
 	*s = SdBackup{}
-	s.store, s.millis = store, millis
+	s.store, s.clock = store, clock
 	s.files.Init(store)
 	s.journal.Init(&s.files, 0)
 }
@@ -274,7 +279,7 @@ func (s *SdBackup) Load(m *Model) bool {
 }
 
 func (s *SdBackup) Save(m *Model) bool {
-	s.Poll(s.millis(), false)
+	s.Poll(s.clock.Millis(), false)
 	if !s.available {
 		return false
 	}
@@ -285,7 +290,7 @@ func (s *SdBackup) Save(m *Model) bool {
 	if !s.verified {
 		s.files.End()
 		s.available = false
-		s.attemptedAt = s.millis()
+		s.attemptedAt = s.clock.Millis()
 	}
 	return s.verified
 }

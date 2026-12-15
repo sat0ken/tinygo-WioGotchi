@@ -1,0 +1,69 @@
+# Read by tools/stackcheck (make stackcheck). Names are ELF symbol names
+# without the ".llvm.<number>" suffix.
+#
+# fatal <function>: ends the program (a panic); calls into it are not followed.
+# The panic printer writes to the USB serial port, which can wait for the
+# scheduler, which can panic: a loop that only happens while the board stops.
+fatal runtime._panic
+fatal runtime.nilPanic
+fatal runtime.runtimePanicAt
+fatal runtime.runtimePanic
+fatal runtime.panicOrGoexit
+fatal runtime.abort
+fatal runtime.lookupPanic
+fatal runtime.slicePanic
+fatal runtime.sliceToArrayPointerPanic
+fatal runtime.unsafeSlicePanic
+fatal runtime.chanMakePanic
+fatal runtime.negativeShiftPanic
+fatal runtime.divideByZeroPanic
+fatal runtime.typeAssertPanic
+fatal runtime.blockingPanic
+fatal runtime.runtimeFatal
+#
+# indirect <caller> -> <targets>: a call through a function value in <caller>
+# can reach only these functions.
+indirect machine.ConfigureUSBEndpoint$1 -> machine/usb/cdc.cdcCallbackRx
+# Maps call their key hash and compare functions through function values.
+indirect runtime.hashmapGet -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+indirect runtime.hashmapSet -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+indirect runtime.hashmapNext -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+indirect runtime.hashmapDelete -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+indirect runtime.hashmapGrow -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+#
+# never <caller> -> <callee>: a call the ELF call graph shows but that cannot
+# happen.
+# fatfs syncs its block device (the SD card) through tinyfs.Syncer; the
+# interface call also lists fatfs's own File.Sync, which is never the device.
+never interface:{Sync:func:{}{named:error}}.Sync$invoke -> f_sync
+#
+# recursive <function> <times>: how many times it can be on one call path;
+# a deeper call is taken not to happen. A name ending in * covers every
+# function that starts with it.
+# fmt formats nested values by calling itself; the firmware only formats
+# numbers, strings and errors (driver error messages): one level of nesting.
+recursive (*fmt.pp).* 2
+#
+# The drawing wrappers (scene offset, clips, scaled pens) pass each call on to
+# the Canvas they wrap. The interface call lists every wrapper, but no wrapper
+# ever wraps one of its own kind (Render wraps the frame, playMenu wraps the
+# frame again, not the scene), so each kind is on a call path once.
+recursive (*wiogotchi/gopher.SceneCanvas).* 1
+recursive (*wiogotchi/gopher.balanceSprite).* 1
+recursive (*wiogotchi/gopher.narrowLabel).* 1
+recursive (*wiogotchi/gopher.portraitCanvas).* 1
+recursive (*wiogotchi/gopher.iconHalfCanvas).* 1
+recursive (*wiogotchi/gopher.floorClip).* 1
+recursive (*wiogotchi/gopher.pcCaseCanvas).* 1
+recursive (*wiogotchi/gopher.pcScreenCanvas).* 1
+recursive (*wiogotchi/gopher.windowClip).* 1
+recursive (*wiogotchi/gopher.characterCanvas).* 1
+recursive (*wiogotchi/gopher.pixels).* 1
+recursive (*wiogotchi/gopher.rainbowPen).* 1
+recursive (*wiogotchi/gopher.gridPen).* 1
+recursive (*wiogotchi/gopher.scaledPen).* 1
+# Interface calls go through one dispatch function per method set, and LLVM
+# shares common instruction runs as OUTLINED_FUNCTION_n; both show up once per
+# wrapper level.
+recursive interface:* 4
+recursive OUTLINED_FUNCTION_* 4

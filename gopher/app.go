@@ -184,7 +184,7 @@ func (g *Game) Setup(p Platform) {
 	g.audio = Audio{p: p, Enabled: true}
 	g.radio = p.Radio()
 	g.out.p = p
-	g.sd.Init(p.SD(), p.Millis)
+	g.sd.Init(p.SD(), p)
 	p.SetBacklight(100)
 
 	g.flash, g.storageReady = p.Flash()

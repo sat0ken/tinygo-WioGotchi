@@ -33,6 +33,7 @@ License: SIL Open Font License 1.1 — 全文は FONT-LICENSE.txt
 ## ソフトウェア
 
 - TinyGo — BSD 3-Clause
+  (tools/stackcheck/stacksize は TinyGo v0.44.0 の stacksize パッケージの写しです)
 - tinygo.org/x/drivers(ili9341, flash, sdcard)— BSD 3-Clause
 - tinygo.org/x/tinyfs(FatFs を含む)— BSD 3-Clause / FatFs ライセンス
 - 描画アルゴリズム(円・角丸・三角形の塗りつぶし、スプライトの切り取りと色変換)は

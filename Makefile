@@ -2,6 +2,8 @@
 #
 #   make firmware   build build/wiogotchi.uf2 for the Wio Terminal
 #   make flash      build and copy it to a Wio Terminal on USB
+#   make stackcheck check that the main goroutine's stack cannot overflow
+#                   (firmware and flash run it first)
 #   make review     the one-minute-lifecycle review build (QuickLifecycle)
 #   make test       go vet + unit tests
 #   make wasm       build the browser preview into web/
@@ -14,15 +16,25 @@ ORIGINAL ?= ../WioGotchi
 TAGS     ?=
 NOW      := $(shell date +%s)
 LDFLAGS  := -X wiogotchi/internal/wio.CompiledAt=$(NOW)
-# The game loop needs about 6 KB of stack; the default for the main goroutine
-# on Cortex-M is 2 KB, and an overflow freezes the board on its first loop.
-STACK    := -stack-size=16KB
+# Stack of the main goroutine. TinyGo's default on Cortex-M is 2 KB, which
+# froze the board on its first loop; `make stackcheck` (run before every
+# firmware build) checks that the deepest call path fits.
+STACK_SIZE := 16KB
+STACK    := -stack-size=$(STACK_SIZE)
+TINYGO_FW := tinygo build -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)"
 
-firmware:
+firmware: stackcheck
+	$(TINYGO_FW) -size short -o build/wiogotchi.uf2 ./cmd/wiogotchi
+
+# Fails when the main goroutine's stack can overflow, or when the check cannot
+# bound it (see tools/stackcheck/indirect.txt).
+stackcheck:
 	mkdir -p build
-	tinygo build -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)" -size short -o build/wiogotchi.uf2 ./cmd/wiogotchi
+	$(TINYGO_FW) -o build/wiogotchi.elf ./cmd/wiogotchi
+	$(TINYGO_FW) -o build/wiogotchi.ll ./cmd/wiogotchi
+	go run ./tools/stackcheck -elf build/wiogotchi.elf -ll build/wiogotchi.ll -limit $(STACK_SIZE)
 
-flash:
+flash: stackcheck
 	tinygo flash -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)" ./cmd/wiogotchi
 
 review:
@@ -49,4 +61,4 @@ compare:
 data:
 	go run ./tools/gendata -src $(ORIGINAL)/Gopher
 
-.PHONY: firmware flash review test wasm serve capture compare data
+.PHONY: firmware flash stackcheck review test wasm serve capture compare data
