@@ -19,15 +19,18 @@ func init() {
 	start := time.Now()
 	setup := true
 	var last uint32
-	show := false
+	show := true // until the first "loop"
+	passes := 0
 	gopher.Trace = func(step string) {
 		ms := uint32(time.Since(start) / time.Millisecond)
 		if setup {
 			// Start-up: print every step.
 			setup = step != "setup done"
-		} else if step == "input" {
+		} else if step == "loop" {
 			// Loop: print one whole pass per second, starting at "input".
-			show = ms-last >= 1000
+			// The first three passes are printed in full.
+			passes++
+			show = passes <= 3 || ms-last >= 1000
 			if !show {
 				return
 			}
@@ -36,5 +39,8 @@ func init() {
 			return
 		}
 		println(ms, step)
+		// Let the USB port send the line before going on, so a crash or a
+		// lock-up right after cannot swallow it.
+		time.Sleep(20 * time.Millisecond)
 	}
 }

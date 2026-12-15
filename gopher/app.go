@@ -607,6 +607,7 @@ func (g *Game) updateRoomMotion(ms uint32) {
 // Loop is one pass of Gopher.ino's loop().
 func (g *Game) Loop() {
 	p, m, ui := g.p, &g.Model, &g.Ui
+	trace("loop")
 	ms := p.Millis()
 	g.audio.Enabled = m.Settings.Sound != 0
 	g.audio.Update(ms)

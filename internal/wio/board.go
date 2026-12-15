@@ -85,6 +85,7 @@ func (b *Board) Poll() {
 	if b.toneOn && int32(b.Millis()-b.toneEnd) >= 0 {
 		b.NoTone()
 	}
+	step("poll: clock")
 	b.clock.poll()
 }
 
@@ -139,13 +140,17 @@ func (b *Board) Tone(hz, ms uint32) {
 	pwm := machine.TCC0
 	period := uint64(1e9) / uint64(hz)
 	if !b.buzzerOK {
+		step("tone: configure tcc0")
 		if pwm.Configure(machine.PWMConfig{Period: period}) != nil {
+			step("tone: configure failed")
 			return
 		}
 		ch, err := pwm.Channel(machine.WIO_BUZZER)
 		if err != nil {
+			step("tone: no channel")
 			return
 		}
+		step("tone: ready")
 		b.buzzer = ch
 		b.buzzerOK = true
 	} else if pwm.SetPeriod(period) != nil {
