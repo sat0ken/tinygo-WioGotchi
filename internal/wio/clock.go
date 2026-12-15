@@ -55,14 +55,18 @@ func (c *wallClock) persist() {
 	if now == 0 {
 		return
 	}
+	step("clock: write backup ram")
 	backup.magic.Set(0)
+	step("clock: magic cleared")
 	backup.stamp.Set(now)
 	backup.check.Set(^now)
 	backup.magic.Set(backupMagic)
+	step("clock: saved")
 	c.savedAt = uptimeSeconds()
 }
 
 func (c *wallClock) poll() {
+	step("clock: poll")
 	if c.base != 0 && uptimeSeconds() != c.savedAt {
 		c.persist()
 	}
