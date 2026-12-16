@@ -29,6 +29,30 @@ DOT ILLUST のアイコンは再配布できないので入っていません。
 `tools/make_icons.py` でデータを作り、`make data ORIGINAL=../WioGotchi` のあと
 `make firmware TAGS=doticons` でビルドします。
 
+## M5Stack(Basic / Gray)
+
+```sh
+make m5stack                   # build/wiogotchi-m5stack.bin
+make flash-m5stack PORT=/dev/ttyUSB0   # USB でつないだ M5Stack に書き込む
+```
+
+ボタンは3つなので、次のように割り当てています。画面上部のラベル(左・まん中・右)が
+A・B・C の長押し/押したときの動作です。
+
+| 操作 | 意味 |
+|---|---|
+| A を押す / C を押す | ← / → |
+| B を押す | きめる |
+| B を押したまま A / C | ↑ / ↓(押し続けるとくり返し) |
+| A を長押し(0.6秒) | もどる |
+| C を長押し(0.6秒) | メニュー・へや |
+| たいじ のとき B を長押し | マイクに息(M5Stack にはマイクがないため) |
+
+セーブはWio Terminalと同じ形式・同じ位置(フラッシュ先頭4MiBの末尾256KiB)です。
+光センサーとマイクはありません。Gray の加速度センサー(MPU6886/MPU9250)があれば
+バランス・もじキャッチで遊べます。Basic では「センサーを たしかめてね」になります。
+詳しくは [PORTING.md](PORTING.md) の「M5Stack」。
+
 ## ブラウザで遊ぶ
 
 ```sh

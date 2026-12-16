@@ -67,7 +67,15 @@ func main() {
 	check(err)
 	entry, err := a.node(*root)
 	check(err)
-	check(a.build([]*stacksize.CallNode{startTask, entry}))
+	roots := []*stacksize.CallNode{startTask, entry}
+	var irq *stacksize.CallNode
+	if f.Machine == elf.EM_XTENSA {
+		// On the ESP32 an interrupt runs on the stack it interrupts.
+		irq, err = a.node("handleInterrupt")
+		check(err)
+		roots = append(roots, irq)
+	}
+	check(a.build(roots))
 	check(a.components())
 	base, _ := a.deepest(startTask)
 	used, path := a.deepest(entry)
@@ -77,6 +85,17 @@ func main() {
 	// tinygo_swapTask pushes the callee-saved registers on every switch.
 	if swap, ok := graph["tinygo_swapTask"]; ok && len(swap) == 1 {
 		used += swap[0].FrameSize
+	}
+	if irq != nil {
+		// The exception frame of esp32-interrupts.S, the deepest handler,
+		// and the mask ROM's flash routines (internal/m5stack/flash.go),
+		// which are not in the ELF; they run with interrupts off, so only
+		// the larger of the two counts.
+		const exceptionFrame, romFlash = 96, 512
+		handler, _ := a.deepest(irq)
+		extra := larger(exceptionFrame+handler, romFlash)
+		fmt.Printf("stackcheck: %d bytes for an interrupt or the ROM flash routines on top\n", extra)
+		used += extra
 	}
 	if *verbose || used > max {
 		fmt.Println("deepest path (bytes so far, bytes in this step):")
@@ -465,4 +484,11 @@ func unique(nodes []*stacksize.CallNode) []*stacksize.CallNode {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Address < out[j].Address })
 	return out
+}
+
+func larger(a, b uint64) uint64 {
+	if a > b {
+		return a
+	}
+	return b
 }

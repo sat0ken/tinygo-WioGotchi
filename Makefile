@@ -4,6 +4,10 @@
 #   make flash      build and copy it to a Wio Terminal on USB
 #   make stackcheck check that the main goroutine's stack cannot overflow
 #                   (firmware and flash run it first)
+#   make m5stack    build build/wiogotchi-m5stack.bin for the M5Stack Basic / Gray
+#   make flash-m5stack PORT=/dev/ttyUSB0
+#                   build and write it to an M5Stack on USB
+#   make stackcheck-m5stack  the stack check for the M5Stack build
 #   make review     the one-minute-lifecycle review build (QuickLifecycle)
 #   make test       go vet + unit tests
 #   make wasm       build the browser preview into web/
@@ -37,6 +41,22 @@ stackcheck:
 flash: stackcheck
 	tinygo flash -target=wioterminal $(STACK) -tags "$(TAGS)" -ldflags "$(LDFLAGS)" ./cmd/wiogotchi
 
+# M5Stack Basic / Gray (ESP32). Same game, same save layout; see PORTING.md.
+PORT     ?=
+TINYGO_M5 := tinygo build -target=m5stack $(STACK) -tags "$(TAGS)" -ldflags "-X wiogotchi/internal/m5stack.CompiledAt=$(NOW)"
+
+m5stack: stackcheck-m5stack
+	$(TINYGO_M5) -size short -o build/wiogotchi-m5stack.bin ./cmd/m5stack
+
+stackcheck-m5stack:
+	mkdir -p build
+	$(TINYGO_M5) -o build/wiogotchi-m5stack.elf ./cmd/m5stack
+	$(TINYGO_M5) -o build/wiogotchi-m5stack.ll ./cmd/m5stack
+	go run ./tools/stackcheck -elf build/wiogotchi-m5stack.elf -ll build/wiogotchi-m5stack.ll -limit $(STACK_SIZE)
+
+flash-m5stack: stackcheck-m5stack
+	tinygo flash -target=m5stack $(STACK) -tags "$(TAGS)" -ldflags "-X wiogotchi/internal/m5stack.CompiledAt=$(NOW)" $(if $(PORT),-port $(PORT)) ./cmd/m5stack
+
 review:
 	$(MAKE) firmware TAGS="review $(TAGS)"
 
@@ -61,4 +81,4 @@ compare:
 data:
 	go run ./tools/gendata -src $(ORIGINAL)/Gopher
 
-.PHONY: firmware flash stackcheck review test wasm serve capture compare data
+.PHONY: firmware flash stackcheck m5stack stackcheck-m5stack flash-m5stack review test wasm serve capture compare data

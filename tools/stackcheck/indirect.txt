@@ -30,6 +30,10 @@ indirect runtime.hashmapSet -> runtime.memequal runtime.hashmapStringEqual runti
 indirect runtime.hashmapNext -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
 indirect runtime.hashmapDelete -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
 indirect runtime.hashmapGrow -> runtime.memequal runtime.hashmapStringEqual runtime.hash32 runtime.hashmapStringPtrHash runtime.hashmapInterfacePtrHash runtime.hashmapInterfaceEqual runtime.hashmapMakeReflect$1 runtime.hashmapMakeReflect$2
+# M5Stack: the mask ROM's flash routines, called by address from IRAM
+# (internal/m5stack/flash.go). They are not in the ELF; main.go adds a fixed
+# allowance for their stack on the ESP32.
+indirect wiogotchi_rom_call -> esp_rom_spiflash_read esp_rom_spiflash_write esp_rom_spiflash_erase_sector
 #
 # never <caller> -> <callee>: a call the ELF call graph shows but that cannot
 # happen.

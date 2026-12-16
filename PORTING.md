@@ -94,6 +94,45 @@
 - SDカードの抜き差しとバックアップ(`sdBackupOk`)
 - リセットボタンのあと時計が続きから動くこと
 
+## M5Stack(Basic / Gray)
+
+`internal/m5stack`(`m5stack` タグ)と `cmd/m5stack` が M5Stack 用の `gopher.Platform` です。
+ゲームの中身(gopher/)は Wio Terminal 版と同じものを使い、何も変えていません。
+
+| | Wio Terminal | M5Stack Basic / Gray |
+|---|---|---|
+| 画面 | ILI9341, SPI3 40MHz, Rotation270 | ILI9342C, SPI2 40MHz, 回転なし(MADCTL BGR のみ)。後期のIPS版は M5GFX と同じ判定(LCDリセット線のプルアップ)で色反転 |
+| キー | 5方向キー + A/B/C | A/B/C の3つを8キーに割り当て(`internal/m5stack/keys.go`、README の表) |
+| セーブ | QSPIフラッシュ 末尾256KiB | ESP32 の SPI フラッシュ、同じアドレス(0x3C0000〜、レビュー版はその手前)・同じ形式。マスクROMの関数を、ESP-IDF と同じくキャッシュを止めて IRAM から呼ぶ |
+| SDカード | SPI2、挿抜検出あり | LCD と SPI2 を共有、挿抜検出なし(マウント失敗=カードなし)。カードを使う前に 4MHz、描画の前に 40MHz に設定し直す |
+| 音 | ブザー(TCC0 PWM) | スピーカー GPIO25(LEDC PWM0)。大きすぎるのでデューティ 1/24 |
+| バックライト | TC1 ソフトPWM | GPIO32(LEDC PWM1, 5kHz) |
+| 時計 | BKUPRAM に毎秒保存 | RTC スローメモリに毎秒保存。ソフトリセットでは続きから。電源ボタンでのリセットは電源断と同じ扱いになることがあり、そのときは時計の画面 |
+| 加速度 | LIS3DH | Gray: MPU6886 / MPU9250(I2C 0x68)。Basic: なし |
+| 光・マイク | あり | なし。光は0、マイクは「B を押している間だけ大きな音」 |
+| 本体ID | SAMD51 シリアル番号 | eFuse の MAC アドレス(SDのフォルダ名に使う) |
+
+- **セーブの互換性**: フラッシュとSDに書くバイト列は Wio Terminal 版と同じです。
+  SDのバックアップは本体IDごとのフォルダ(`/WIOGOTCH/<ID上位>/<ID下位>/`)なので、
+  Wio Terminal の子を M5Stack に連れてくるには、PCでフォルダの中身を M5Stack のフォルダへ
+  コピーします(M5Stack のフォルダ名は一度起動してSDに作られたものを見てください)。
+- **TinyGo 0.44 の esp32 ターゲット**は Wi-Fi ドライバ用に `malloc` を `--wrap` するので、
+  fatfs のC部分がリンクできません。`internal/m5stack/malloc.go` で素通しの `__wrap_*` を定義しています。
+- **stackcheck** は Xtensa にも対応させました(`tools/stackcheck/stacksize/xtensa.go`)。
+  ELF に再配置情報がないため、`entry` 命令からフレームサイズを、CALL0/4/8/12 と L32R の
+  リテラルから呼び出し先を読みます。ESP32 では割り込みが実行中のスタックの上で動くので、
+  割り込みハンドラの最深経路 + 例外フレーム96バイト(またはROMのフラッシュ関数用の512バイト)を足します。
+  2026-12-16 時点: 9,936 / 16,384 バイト。
+
+### M5Stack の実機で確かめること
+
+- 画面の色(特に後期の Basic で反転が正しいか)と向き
+- ボタンの割り当てが使いやすいか(長押しの0.6秒、B+A/B+C)
+- スピーカーの音量
+- セーブ: `S` コマンドで `restoredFromSave`、電源を入れ直して続きから遊べるか
+- SDカードのバックアップ(`sdBackupOk`)と、描画が遅くならないか
+- Gray: バランスゲームで、右を下げると右に傾くか(逆なら `internal/m5stack/imu.go` の `imuSignX` を -1 に)
+
 ## ビルドに必要なもの
 
 - TinyGo 0.43.0(Go 1.25〜1.27)

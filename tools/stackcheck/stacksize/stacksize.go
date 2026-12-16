@@ -1,7 +1,7 @@
 // Copied from TinyGo v0.44.0 (github.com/tinygo-org/tinygo/stacksize),
 // Copyright (c) 2018-2026 The TinyGo Authors, BSD 3-Clause license
 // (see THIRD-PARTY.md). Changed: only relocations in code sections build
-// the call graph.
+// the call graph; Xtensa (ESP32) support in xtensa.go.
 
 // Package stacksize tries to determine the call graph for ELF binaries and
 // tries to parse stack size information from DWARF call frame information.
@@ -204,6 +204,21 @@ func CallGraph(f *elf.File, callsIndirectFunction []string) (map[string][]*CallN
 				return nil, fmt.Errorf("unknown architecture: %s", f.Machine)
 			}
 		}
+	}
+
+	if f.Machine == elf.EM_XTENSA {
+		// No relocations and no usable call frame information: read the
+		// calls and frame sizes from the code itself.
+		if err := xtensaCallGraph(f, symbols, symbolList, symbolNames); err != nil {
+			return nil, err
+		}
+		for _, name := range callsIndirectFunction {
+			for _, fn := range symbolNames[name] {
+				fn.stackSizeType = IndirectCall
+				fn.missingFrameInfo = fn
+			}
+		}
+		return symbolNames, nil
 	}
 
 	// Set fixed frame size information, depending on the architecture.
